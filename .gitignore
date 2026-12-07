@@ -32,6 +32,8 @@
 .history
 .irclogs/**
 .netrc
+/api_key
+/.clasprc.json
 .node-gyp/
 .npm/
 .nvm/
@@ -458,7 +460,6 @@ bin/meeting-overlay
 !.claude/skills/update-pr/
 .agents/skills/*
 .claude/agents/*
-.croissant/croissant.pid
 .mitmproxy
 .claude/telemetry
 /.pi/
@@ -480,7 +481,6 @@ bin/meeting-overlay
 /.codex-reset-backup*
 
 # Local runtime data and backups
-/.mtplx/
 /.codex.bak/
 
 # Downloaded model weights
