@@ -128,10 +128,10 @@ only the listed mouse's keyboard interface, so the real keyboard still types dig
 | `=` / `+` | 21 | 22 |
 
 **New Mac:** Install Karabiner-Elements (16.2+ for the `.js` rule) and BTT,
-sync the dotfiles, and make sure your BTT preset is active. In Karabiner's
-active profile, choose **Complex Modifications → Add predefined rule** and enable
-**Mouse thumb grid to BTT Buttons 10–21**. No need to copy `karabiner.json` from
-another Mac or recreate the twelve bindings.
+sync the tracked rule, and make sure your BTT preset is active. If the
+[restored profile](initial-machine-setup.md#karabiner-elements) already contains
+**Mouse thumb grid to BTT Buttons 10–21**, leave it in place. If using a fresh
+profile, use **Complex Modifications → Add predefined rule** to enable it once.
 
 **Replacement mouse:** The same vendor/product IDs work without changes, even
 in a different USB port. For a new model that sends digits and `−`/`+`, find its

@@ -2,20 +2,24 @@
 
 echo "Installing apps from brew cask"
 
-# TODO: Add guards for all these to see if they've already been installed
-
-installed_casks=$(brew list --cask)
+installed_casks=$(brew list --cask) || exit 1
 
 function install_cask() {
   local cask_name=$1
-  local app_name=${2:-$1}
-  if [ -d "/Applications/${app_name}.app" ] || [ -d "$HOME/Applications/${app_name}.app" ]; then
-    echo "$app_name is already installed in Applications."
-  elif ! echo "$installed_casks" | grep -q "$cask_name"; then
+  shift
+  local app_name
+  for app_name in "$@"; do
+    if [ -d "/Applications/$app_name.app" ] || [ -d "$HOME/Applications/$app_name.app" ]; then
+      echo "$app_name is already installed in Applications."
+      return
+    fi
+  done
+
+  if grep -Fxq -- "$cask_name" <<< "$installed_casks"; then
+    echo "$cask_name is already installed via Homebrew Cask."
+  else
     echo "Installing $cask_name..."
     brew install --cask "$cask_name"
-  else
-    echo "$cask_name is already installed via Homebrew Cask."
   fi
 }
 
@@ -27,7 +31,7 @@ install_cask "bettertouchtool" "BetterTouchTool"
 install_cask "krisp" "krisp"
 install_cask "visual-studio-code" "Visual Studio Code"
 install_cask "slack" "Slack"
-install_cask "alfred" "Alfred 5"
+install_cask "alfred" "Alfred 6" "Alfred 5"
 install_cask "wavebox" "Wavebox"
 install_cask "p4v" "p4v"
 install_cask "finicky" "Finicky"
@@ -41,6 +45,6 @@ install_cask "bitwarden" "Bitwarden"
 install_cask "hiddenbar" "Hidden Bar"
 
 # Graveyard
-# install_cask "inkdrop"
-# install_cask "dash"
-# install_cask "choosy"
+# install_cask "inkdrop" "Inkdrop"
+# install_cask "dash" "Dash"
+# install_cask "choosy" "Choosy"

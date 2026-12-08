@@ -8,6 +8,73 @@ The goal is not a perfect byte-for-byte clone. The goal is to make the target
 machine usable quickly, preserve local working state, and leave a clear audit
 trail for what still needs GUI validation.
 
+## Personal App Restore
+
+For a personal move that only needs Karabiner, BetterTouchTool, and Alfred,
+use this section. Do not copy entire workspaces, browser profiles, `~/Library`,
+or cloud-storage trees. Keep app backups private and outside HomeDir. The
+broader migration below is a historical reference, not a prerequisite.
+
+On the target, install only the apps that are missing. Check `/Applications`,
+`~/Applications`, and `brew list --cask` before running any of these:
+
+```bash
+brew install --cask karabiner-elements
+brew install --cask bettertouchtool
+brew install --cask alfred
+```
+
+The [Alfred cask](https://formulae.brew.sh/cask/alfred) installs Alfred 6.
+If Alfred 5 is already installed, handle the upgrade explicitly rather than
+using the install helper to add a second copy. `bin/mac/installApps.sh` is a
+broader app inventory, not required for this restore; it does not restore
+preferences.
+
+### Karabiner-Elements
+
+1. On the source, privately back up the active `~/.config/karabiner/karabiner.json`
+   and the custom rules in `~/.config/karabiner/assets/complex_modifications/`.
+   Use **Settings → Misc → Open config folder** to confirm the live location.
+2. On the target, open Karabiner once and follow its macOS permission prompts.
+   Back up any existing target profile, then deliberately restore the reviewed
+   `karabiner.json` and the needed custom rule files into the target config
+   folder. Verify that the expected profile is selected and the active devices
+   have **Modify events** enabled where needed.
+3. If the restored profile already contains **Mouse thumb grid to BTT Buttons
+   10–21**, do not add it again. If starting with a fresh profile, follow the
+   [mouse thumb-grid setup](dotfiles-and-app-configs.md#mouse-thumb-grid--bettertouchtool)
+   to enable the tracked rule once. After restoring BTT, test that mouse thumb
+   `8` registers as **Button 17** in BTT while keyboard `8` still types `8`.
+
+### BetterTouchTool
+
+1. Use the saved full backup ZIP and verify its checksum against the restore
+   guide kept with it. Keep it private: a full backup may include licenses,
+   logs, clipboard history, and scripted actions. If only some presets are
+   appropriate for the target, use reviewed [individual presets](https://docs.folivora.ai/docs/configuration/presets/) instead.
+2. Preserve any existing target settings first. In BTT choose **Help → Import
+   FULL BetterTouchTool Backup From Zip File** and select the ZIP itself. If
+   the command is missing, install a version that supports full ZIP import.
+3. Grant the permissions BTT requests, confirm the expected presets are active,
+   and test a favorite gesture and the Karabiner mouse mapping above.
+
+### Alfred 6
+
+1. Use **Alfred Preferences → Advanced → Syncing** on the source to confirm the
+   active package. For this setup, it is
+   `~/OneDrive/config_content_backups/Alfred/Alfred.alfredpreferences`. Use that
+   bundle, not a default local package or an older backup. Confirm it is fully
+   synced and accessible from a personal device, and review the workflows before
+   restoring the package to a personal Mac.
+2. On the target, make the reviewed bundle available offline. In Alfred 6, activate
+   Powerpack if needed, then open **Preferences → Advanced → Syncing → Set
+   preferences folder…**. Select the folder containing `Alfred.alfredpreferences`
+   (the `Alfred` folder, not the package), then let Alfred restart. See the
+   [Alfred syncing instructions](https://www.alfredapp.com/help/advanced/sync/).
+3. Verify Alfred's main hotkey and run the workflows you actually use. Check
+   that their helper scripts, CLI dependencies, and required permissions are
+   available on the target; seeing the workflow names is not enough.
+
 ## Operating Model
 
 Use two machine roles:
@@ -34,9 +101,11 @@ File Provider folders frequently reject SSH writes.
 
 ## Historical Bootstrap References
 
-The old `bin/mac/setupMac.sh` flow is a reference, not the strategy. Do not run
-it blindly from an agent session. Use this document as the setup path and borrow
-from the older scripts only when a specific step is still useful.
+The old `bin/mac/setupMac.sh` flow is a reference, not the personal restore
+strategy. It is for a fresh home, refuses an existing home Git checkout, and
+copies only missing files from its clone. It does not copy app preferences from
+OneDrive or Mackup. Don't run it blindly: it still changes system defaults and
+login settings. Borrow from it only when a specific step is useful.
 
 Useful historical files:
 
@@ -66,7 +135,6 @@ Known rot to avoid:
 - The script assumes a fresh clone flow that may not match the current checked
   out home directory.
 - It has machine/user path assumptions.
-- It includes an old `instalApps.sh` typo.
 - It uses stale manual post-install instructions for apps and browser profiles.
 - It changes system files and login shell state, so individual commands need to
   be reviewed before reuse.
@@ -312,7 +380,9 @@ connector.
 
 ## Home Repo And Submodules
 
-Restore the tracked home repo before copying large untracked state:
+For a fresh target only, restore the tracked home repo before copying large
+untracked state. The `git reset --hard` below overwrites tracked changes; don't
+run it on an existing home checkout.
 
 ```bash
 ssh "$TARGET" 'cd /Users/benbernard && git init && git remote add origin git@github.com:benbernard/HomeDir.git 2>/dev/null || true'
@@ -605,7 +675,8 @@ Interactive checks:
 - Open Cursor and confirm settings/extensions enough to work.
 - Open Chrome and confirm profiles, extensions, and Finicky routing.
 - Open MeetingBar and trigger a dry test.
-- Open BetterTouchTool and Karabiner and grant permissions.
+- For Karabiner, BetterTouchTool, and Alfred, use the checks in [Personal App
+  Restore](#personal-app-restore).
 - Open OrbStack and confirm Docker CLI works.
 - Run the GitHub CLI/API checks above; re-auth `gh` and the Codex GitHub
   connector separately if needed.

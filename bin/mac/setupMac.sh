@@ -2,27 +2,38 @@
 
 set -e
 
+# Legacy fresh-Mac bootstrap. Do not merge a clone into an active home checkout.
+if [ -e "$HOME/.git" ] || [ -L "$HOME/.git" ]; then
+    echo "Home already has a Git checkout. Use installApps.sh or docs/initial-machine-setup.md instead." >&2
+    exit 1
+fi
+if [ -e "$HOME/HomeDir" ] || [ -L "$HOME/HomeDir" ]; then
+    echo "HomeDir already exists. Review it before running the legacy bootstrap." >&2
+    exit 1
+fi
+
 echo "Setting up Mac..."
 
 echo "Installing Xcode Command Line Tools..."
 xcode-select --install
 
 echo "Cloning HomeDir..."
-cd ~
+cd "$HOME"
 git clone git@github.com:benbernard/HomeDir.git
 cd HomeDir
 git submodule init
 git submodule update
 cd ..
-rsync -av HomeDir/ .
+# Don't overwrite existing home files or apply the clone's directory metadata.
+rsync -av --ignore-existing --omit-dir-times --no-perms --no-owner --no-group HomeDir/ .
 
 # Install Homebrew
 echo "Installing Homebrew..."
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 
-BIN_DIR=${HOME}/bin/mac
+BIN_DIR="$HOME/bin/mac"
 echo "Running brew-installs.sh"
-${BIN_DIR}/brew-installs.sh
+"$BIN_DIR/brew-installs.sh"
 
 # This must happen after pam_reattach is installed by brew
 echo "Setup sudo to use touch id, this may need your password..."
@@ -37,38 +48,24 @@ auth     sufficient   pam_tid.so
 EOF'
 
 echo "Installing Apps"
-${BIN_DIR}/instalApps.sh
+"$BIN_DIR/installApps.sh"
 
 # Must run after cursor / vscode install
 echo "Running setupDefaults.sh"
-${BIN_DIR}/setupDefaults.sh
-
-
-# Check if ~/OneDrive exists
-if [! -d ~/OneDrive ]; then
-    echo "OneDrive not found. Please install OneDrive, sync config_content_backup, and hit enter"
-
-    # Wait for user to hit enter
-    read
-fi
-
-cp ~/OneDrive/config_content_backup/com.googlecode.iterm2.plist ~/Library/Preferences/com.googlecode.iterm2.plist
+"$BIN_DIR/setupDefaults.sh"
 
 # Install fonts
 echo "Installing fonts..."
-cd ~/submodules/fonts
+cd "$HOME/submodules/fonts"
 ./install.sh
 
 echo 'Setup Zsh'
 NEW_ZSH=/opt/homebrew/bin/zsh
-if ! fgrep -q ${NEW_ZSH} /etc/shells; then
+if ! grep -Fxq "$NEW_ZSH" /etc/shells; then
     echo "Adding ${NEW_ZSH} to /etc/shells"
-    echo ${NEW_ZSH} | sudo tee -a /etc/shells
+    echo "$NEW_ZSH" | sudo tee -a /etc/shells
 fi
-chsh -s ${NEW_ZSH}
-
-echo 'Fixing better touch tool'
-cp -r ~/OneDrive/Mackup/Library/Application\ Support/BetterTouchTool /Users/ben/Library/Application\ Support/
+chsh -s "$NEW_ZSH"
 
 echo Installing VimPlug
 sh -c 'curl -fLo "${XDG_DATA_HOME:-$HOME/.local/share}"/nvim/site/autoload/plug.vim --create-dirs \
@@ -78,12 +75,12 @@ echo Installing pynvim
 /usr/bin/python3 -m pip install pynvim
 
 echo Installing fzf
-~/submodules/fzf/install --completion --key-bindings --no-update-rc
+"$HOME/submodules/fzf/install" --completion --key-bindings --no-update-rc
 
 echo "Installing event script"
-mkdir ~'/Library/Application Scripts/leits.MeetingBar'
-cd ~'/Library/Application Scripts/leits.MeetingBar'
-ln -s ~/bin/eventStartScript.scpt
+mkdir "$HOME/Library/Application Scripts/leits.MeetingBar"
+cd "$HOME/Library/Application Scripts/leits.MeetingBar"
+ln -s "$HOME/bin/eventStartScript.scpt" .
 cd
 
 echo "================================================================================"
@@ -112,23 +109,8 @@ echo "==========================================================================
 
 cat <<EOF
 
-Karabiner:
-1. Grant karabiner-grabber full disk access, or it won't working
-
-Better Touch Tool
-1. Grant better touch tool full disk access, or it won't working
-2. Sync config with dropbox
-3. Turn on window moving/resize keys in preferences
-4. If better touch tool isn't working properly, good luck.
-   Maybe look at: https://community.folivora.ai/t/btt-not-opening/27402
-
-Iterm:
-1. Try in general/settings setting the setting to ~/OneDrive/config_content_backups/iterm-new
-
-If that doesn't work:
-1. Be sure to set the Meslo NF font, this should've been installed by powerline
-   (p10k configure)
-2. Set ctrl-enter to send ctrl-6 (hex code 0x1E) so that zsh-suggestions works
+Karabiner, BetterTouchTool, and Alfred settings are restored separately.
+See docs/initial-machine-setup.md under "Personal App Restore".
 
 Chrome:
 1. Be sure to setup both chrome profiles, name one 'Work' and one 'Home', then
