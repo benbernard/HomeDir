@@ -13,7 +13,6 @@ Current behavior includes:
 - Default browser is Google Chrome.
 - Slack archive web URLs are rewritten to `slack://` deep links.
 - `slack:` URLs open Slack.
-- Google Meet URLs route to a dedicated meeting app target.
 - Work-ish URLs such as GitHub, Linear, AWS, `go/`, and `golinks.io` route to
   the work Chrome profile or native app.
 - Personal URLs such as YouTube, Amazon, MyChart, LinkedIn, and Airtable route
@@ -37,14 +36,15 @@ running config and validate with Finicky's dry-run mode when changing routing.
 - `WORK_CHROME`: Google Chrome profile `Default`.
 - `HOME_CHROME`: Google Chrome profile `Profile 1`.
 - `LINEAR_APP`: native Linear app.
-- a meeting app target for Google Meet links.
 
 The profile names are local machine conventions. Do not assume they are portable.
 
 ## Meeting URLs
 
-The meeting notification stack may normalize Google Meet URLs to `gmeet://` so
-clicks open the intended local meeting app instead of a normal browser tab.
+Meeting reminders use standard `https://meet.google.com/...` links for Google
+Meet and leave other meeting URLs unchanged. The overlay and notification pass
+these links to macOS, so the default browser works without a dedicated meeting
+app. Local routing rules can still choose a different handler.
 
 Relevant files:
 
@@ -52,10 +52,6 @@ Relevant files:
 - `bin/openMeetAndUrl.mjs`
 - `.finicky.js`
 - `docs/meeting-notification-architecture.md`
-
-Do not add broad documentation for the meeting Electron app here. That app is
-moving out of this repo. This doc should only describe routing behavior owned by
-this home-directory repo.
 
 ## Legacy URL Opener
 
@@ -73,7 +69,7 @@ When URL routing is broken, check:
 2. Whether `.finicky.js` syntax is valid.
 3. Whether the target app path exists.
 4. Whether a broader rule is matching before the intended rule.
-5. Whether the caller passes `https://meet.google.com/...`, `gmeet://...`, or a
-   different meeting URL shape.
+5. Whether the caller passes `https://meet.google.com/...` or a different
+   meeting URL.
 
 Use targeted tests. Do not rewrite the routing table wholesale.

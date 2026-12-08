@@ -238,7 +238,7 @@ function fetchCalendarEvents(): MeetingInfo[] {
 
         return {
           title: (ev.summary as string) || "(No title)",
-          url,
+          url: normalizeMeetingUrl(url),
           time: startTime,
         };
       });
@@ -388,9 +388,10 @@ async function main(): Promise<void> {
   const otherMeetings = fetchCalendarEvents();
 
   // Build meetings JSON
+  const targetUrl = normalizeMeetingUrl(eventData.meetingUrl);
   const triggered: MeetingInfo = {
     title: eventData.title,
-    url: eventData.meetingUrl === "EMPTY" ? "" : eventData.meetingUrl,
+    url: targetUrl,
     time: eventData.startDate,
   };
 
@@ -472,8 +473,6 @@ async function main(): Promise<void> {
     eventData.meetingNotes,
   );
 
-  const targetUrl = normalizeMeetingUrl(eventData.meetingUrl);
-
   writeLog({
     timestamp: new Date().toISOString(),
     level: "info",
@@ -486,7 +485,7 @@ async function main(): Promise<void> {
     try {
       const args = [
         "send",
-        "meety",
+        "meeting",
         "--title",
         eventData.title || "Meeting starting now",
         "--subtitle",
@@ -503,14 +502,7 @@ async function main(): Promise<void> {
         args.push("--no-default-action", "--no-actions");
       }
 
-      execSync(
-        `${NOTIFYCTL} ${args
-          .map((a) => `"${a.replace(/"/g, '\\"')}"`)
-          .join(" ")}`,
-        {
-          encoding: "utf-8",
-        },
-      );
+      execFileSync(NOTIFYCTL, args, { encoding: "utf-8" });
 
       writeLog({
         timestamp: new Date().toISOString(),

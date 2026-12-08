@@ -5,21 +5,17 @@ export interface MeetingLike {
 }
 
 /**
- * Normalize a meeting URL so the same link from different sources compares
- * equal. Google Meet HTTPS links are treated as equivalent to their gmeet://
- * form, and the placeholder MeetingBar sends for "no link" becomes empty.
+ * Use a browser-ready Google Meet URL for both joining and comparison.
+ * Accept old gmeet:// inputs so existing links still work without a custom
+ * handler. The placeholder MeetingBar sends for "no link" becomes empty.
  */
 export function normalizeMeetingUrl(raw: string): string {
   const value = (raw ?? "").trim();
   if (!value || value === "EMPTY") return "";
-  if (value.startsWith("gmeet://")) return value;
-  if (value.startsWith("https://meet.google.com/")) {
-    return value.replace("https://", "gmeet://");
-  }
-  if (value.startsWith("http://meet.google.com/")) {
-    return value.replace("http://", "gmeet://");
-  }
-  return value;
+  return value.replace(
+    /^(?:https?|gmeet):\/\/meet\.google\.com(?=[/?#]|$)/i,
+    "https://meet.google.com",
+  );
 }
 
 /**

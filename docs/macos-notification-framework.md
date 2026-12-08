@@ -56,9 +56,9 @@ Action values can use `{{name}}` templates. Provide values with repeated `--data
 | --- | --- | --- |
 | `claude` | `com.benbernard.notify.claudecode` | Claude completion notifications, with Ghostty/transcript actions. |
 | `codex` | `com.benbernard.notify.codexassistant` | Codex completion notifications, with Ghostty/ChatGPT actions. |
-| `meety` | `com.benbernard.notify.meetingavocado` | Meeting reminders with Join and Snooze actions. |
+| `meeting` | `com.benbernard.notify.meetingavocado` | Meeting reminders with Join and Snooze actions. |
 
-The `meety` default action and Join button expect `meet_url`. `meeting-notify` converts Google Meet HTTPS URLs to `gmeet://...` before sending so Google Meet links open in the native handler.
+The `meeting` default action and Join button expect `meet_url`. `meeting-notify` supplies an HTTPS URL for Google Meet so no dedicated app is required. macOS uses the configured URL handler. The profile key changed without changing the installed app's bundle ID, name, or icon.
 
 ## Commands
 
@@ -77,24 +77,24 @@ notifyctl build
 Build one profile:
 
 ```bash
-notifyctl build meety
+notifyctl build meeting
 ```
 
 Send a meeting notification:
 
 ```bash
-notifyctl send meety \
+notifyctl send meeting \
   --title "Design Review" \
   --subtitle "2:30 PM-3:00 PM" \
   --message "Meeting starting now" \
   --notification-id "meetingbar-active" \
-  --data meet_url=gmeet://meet.google.com/abc-defg-hij
+  --data meet_url=https://meet.google.com/abc-defg-hij
 ```
 
 Send an informational notification with no click actions:
 
 ```bash
-notifyctl send meety \
+notifyctl send meeting \
   --title "Focus Block" \
   --subtitle "3:00 PM-3:30 PM" \
   --message "Meeting starting now" \

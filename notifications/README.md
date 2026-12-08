@@ -57,17 +57,17 @@ notifyctl build
 Send a meeting notification:
 
 ```bash
-notifyctl send meety \
+notifyctl send meeting \
   --title "Design Review" \
   --subtitle "2:30 PM" \
   --message "Click to join" \
-  --data meet_url=gmeet://meet.google.com/kue-sdni-ymb
+  --data meet_url=https://meet.google.com/abc-defg-hij
 ```
 
 Send an informational meeting reminder with no click action:
 
 ```bash
-notifyctl send meety \
+notifyctl send meeting \
   --title "Focus Block" \
   --subtitle "3:00 PM - 3:30 PM" \
   --message "Meeting starting now" \

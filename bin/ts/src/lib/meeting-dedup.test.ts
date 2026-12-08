@@ -7,16 +7,26 @@ import {
   normalizeMeetingUrl,
 } from "./meeting-dedup";
 
-const meet = "https://meet.google.com/qmo-rhok-ijf";
+const meet = "https://meet.google.com/abc-defg-hij";
 
 describe("normalizeMeetingUrl", () => {
-  test("treats meet https and gmeet as equivalent", () => {
-    expect(normalizeMeetingUrl(meet)).toBe(
-      "gmeet://meet.google.com/qmo-rhok-ijf",
-    );
-    expect(normalizeMeetingUrl("gmeet://meet.google.com/qmo-rhok-ijf")).toBe(
-      "gmeet://meet.google.com/qmo-rhok-ijf",
-    );
+  test.each(["https", "http", "gmeet"])(
+    "normalizes a %s Google Meet URL to HTTPS without dropping its query",
+    (scheme) => {
+      expect(
+        normalizeMeetingUrl(
+          `${scheme}://meet.google.com/abc-defg-hij?authuser=1`,
+        ),
+      ).toBe(`${meet}?authuser=1`);
+    },
+  );
+
+  test.each([
+    "https://example.com/join?source=calendar",
+    "zoommtg://zoom.us/join?confno=123",
+    "http://meet.google.com.example.com/room",
+  ])("passes through non-Meet URL %s", (url) => {
+    expect(normalizeMeetingUrl(url)).toBe(url);
   });
 
   test("treats the no-link placeholder as empty", () => {
@@ -134,11 +144,15 @@ describe("isSameMeeting", () => {
 
 describe("dedupeMeetings", () => {
   test("collapses the duplicate triggered/calendar pair, keeping the first", () => {
-    const triggered = { title: "Alex Kim", url: meet, time: "9:00 AM" };
-    const calendar = { title: "Alex <> Kim", url: meet, time: "9:00 AM" };
+    const triggered = {
+      title: "Alex Kim",
+      url: "gmeet://meet.google.com/abc-defg-hij",
+      time: "9:00 AM",
+    };
+    const calendar = { title: "Design Review", url: meet, time: "9:00 AM" };
     const other = {
       title: "Team Standup",
-      url: "https://meet.google.com/zmh-miox-aos",
+      url: "https://meet.google.com/aaa-bbbb-ccc",
       time: "9:30 AM",
     };
 

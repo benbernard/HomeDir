@@ -11,7 +11,7 @@ MeetingBar
   -> ~/Library/Application Scripts/leits.MeetingBar/eventStartScript.scpt
   -> ~/bin/ts/bin/meeting-notify <temp plist>
   -> ~/bin/meeting-overlay
-  -> notifyctl send meety
+  -> notifyctl send meeting
 ```
 
 Canonical tracked files:
@@ -23,7 +23,7 @@ Canonical tracked files:
 | `bin/meeting-overlay.swift` | Full-screen overlay source. |
 | `bin/build-meeting-overlay` | Swift overlay build script. |
 | `bin/event-prompt.sh` | Backward-compatible wrapper to `meeting-notify`. |
-| `notifications/manifest.json` | Defines the `meety` native notification app. |
+| `notifications/manifest.json` | Defines the `meeting` native notification profile. |
 | `notifications/runtime/NotifyAgent.swift` | Runtime that posts and dispatches notification actions. |
 
 ## Installation Checks
@@ -78,22 +78,22 @@ The wrapper in `~/bin/ts/bin/meeting-notify` normally auto-rebuilds on execution
 Rebuild the native meeting notification app after changing `notifications/manifest.json`, `notifications/runtime/NotifyAgent.swift`, or the meeting icon:
 
 ```bash
-notifyctl build meety
+notifyctl build meeting
 ```
 
-`notifyctl send meety` also auto-rebuilds when generated outputs are missing or stale.
+`notifyctl send meeting` also auto-rebuilds when generated outputs are missing or stale.
 
 ## Manual Tests
 
 Send only the native notification:
 
 ```bash
-notifyctl send meety \
+notifyctl send meeting \
   --title "Test Meeting" \
   --subtitle "2:30 PM-3:00 PM" \
   --message "Meeting starting now" \
   --notification-id "meetingbar-active" \
-  --data meet_url=gmeet://meet.google.com/test-room
+  --data meet_url=https://meet.google.com/abc-defg-hij
 ```
 
 Launch only the overlay:
@@ -175,7 +175,7 @@ The current `meeting-notify.ts` declares it but does not write to it. Use `~/eve
 - Kills any existing `meeting-overlay` process before launching a new one. The overlay also enforces a single instance with an exclusive lock, so a new invocation always dismisses the running overlay and takes its place.
 - Sends notification ID `meetingbar-active`, replacing the previous active meeting alert.
 - Sends no click actions when the event has no usable meeting URL.
-- Converts Google Meet HTTPS URLs to `gmeet://...`.
+- Uses HTTPS Google Meet links for both Join paths, without requiring a dedicated meeting app.
 
 The overlay:
 
@@ -187,7 +187,7 @@ The overlay:
 
 The native notification:
 
-- Uses the `meety` profile.
+- Uses the `meeting` profile.
 - Opens `meet_url` on default click or Join.
 - Offers Snooze 5m through a native notification action.
 
@@ -210,22 +210,22 @@ If the overlay does not show:
 If the native notification does not show:
 
 1. Run `notifyctl list`.
-2. Run `notifyctl build meety`.
-3. Send the manual `notifyctl send meety` test above.
+2. Run `notifyctl build meeting`.
+3. Send the manual `notifyctl send meeting` test above.
 4. Check System Settings > Notifications for `Meeting Notification`.
 5. Check `~/Library/Logs/NotificationApps/com.benbernard.notify.meetingavocado.log`.
 
 If Join opens the wrong app:
 
-1. Check the URL in `~/event-log.txt` under the `notification` and `main` entries.
-2. Google Meet HTTPS links should become `gmeet://meet.google.com/...`.
-3. Non-Google links are passed through unchanged.
+1. Check the URL that MeetingBar supplied. The `notification` entries in `~/event-log.txt` report whether a URL was present.
+2. Google Meet links should open as `https://meet.google.com/...`. Check the default browser or local URL routing rules if the link opens in an unexpected app.
+3. Links from other providers are passed through unchanged.
 
 If duplicate or stale notifications appear:
 
 1. Confirm `meeting-notify` sends `--notification-id meetingbar-active`.
-2. Rebuild `meety` so the latest runtime is used.
-3. Check whether the `meety` bundle ID changed; a new bundle ID creates a separate Notification Center identity.
+2. Rebuild `meeting` so the latest runtime is used.
+3. Check whether the bundle ID changed; unlike a profile key rename, a new bundle ID creates a separate Notification Center identity.
 
 If the notification has no buttons:
 

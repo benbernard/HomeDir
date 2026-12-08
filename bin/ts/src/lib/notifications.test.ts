@@ -10,10 +10,12 @@ import {
 } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
+import { fileURLToPath } from "url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildNotificationApp,
   createProfileTemplate,
+  loadNotificationsManifest,
   needsRebuild,
   parseKeyValuePairs,
   renderInfoPlist,
@@ -47,9 +49,9 @@ describe("notifications framework helpers", () => {
   it("renders templates with whitespace-trimmed placeholders", () => {
     expect(
       renderTemplate("Open {{ meet_url }} now", {
-        meet_url: "gmeet://meet.google.com/test-room",
+        meet_url: "https://meet.google.com/abc-defg-hij",
       }),
-    ).toBe("Open gmeet://meet.google.com/test-room now");
+    ).toBe("Open https://meet.google.com/abc-defg-hij now");
   });
 
   it("throws when required template keys are missing", () => {
@@ -68,17 +70,17 @@ describe("notifications framework helpers", () => {
   });
 
   it("creates a default profile scaffold", () => {
-    expect(createProfileTemplate("meety")).toEqual({
+    expect(createProfileTemplate("meeting")).toEqual({
       actions: [],
-      bundleId: "com.benbernard.notify.meety",
+      bundleId: "com.benbernard.notify.meeting",
       defaultAction: {
         kind: "open-url",
         target: "{{url}}",
       },
-      displayName: "Meety Notify",
-      icon: "icons/meety.icns",
+      displayName: "Meeting Notify",
+      icon: "icons/meeting.icns",
       permissionPrompt:
-        "Meety Notify needs notification permission so it can show alerts and run the action attached to a notification when you click it.",
+        "Meeting Notify needs notification permission so it can show alerts and run the action attached to a notification when you click it.",
       sound: "default",
     });
   });
@@ -108,35 +110,19 @@ describe("notifications framework helpers", () => {
     ]);
   });
 
-  it("resolves notification requests with rendered actions", () => {
-    const profile = createProfileTemplate("meety", {
-      defaultAction: {
-        kind: "open-url",
-        target: "{{meet_url}}",
-      },
-      actions: [
-        {
-          id: "join",
-          kind: "open-url",
-          target: "{{meet_url}}",
-          title: "Join",
-        },
-        {
-          id: "snooze",
-          kind: "reschedule",
-          minutes: 5,
-        },
-      ],
-    });
+  it("opens a web link from the meeting profile's default click and Join", () => {
+    const manifestPath = fileURLToPath(
+      new URL("../../../../notifications/manifest.json", import.meta.url),
+    );
+    const profile = loadNotificationsManifest(manifestPath).profiles.meeting;
+    const url = "https://meet.google.com/abc-defg-hij?authuser=1";
 
     const request = resolveNotificationRequest({
       body: "Click to join",
-      context: {
-        meet_url: "gmeet://meet.google.com/abc-defg-hij",
-      },
+      context: { meet_url: url },
       notificationId: "test-meeting",
       profile,
-      profileName: "meety",
+      profileName: "meeting",
       subtitle: "2:30 PM",
       title: "Design Review",
     });
@@ -146,11 +132,11 @@ describe("notifications framework helpers", () => {
         {
           id: "join",
           kind: "open-url",
-          target: "gmeet://meet.google.com/abc-defg-hij",
+          target: url,
           title: "Join",
         },
         {
-          id: "snooze",
+          id: "snooze-5",
           kind: "reschedule",
           minutes: 5,
           title: "Snooze 5m",
@@ -160,7 +146,7 @@ describe("notifications framework helpers", () => {
       defaultAction: {
         id: "default",
         kind: "open-url",
-        target: "gmeet://meet.google.com/abc-defg-hij",
+        target: url,
       },
       notificationId: "test-meeting",
       sound: "default",
@@ -171,7 +157,7 @@ describe("notifications framework helpers", () => {
 
   it("supports informational notifications without click actions", () => {
     const profile = {
-      ...createProfileTemplate("meety"),
+      ...createProfileTemplate("meeting"),
       actions: [],
       defaultAction: undefined,
     };
@@ -181,7 +167,7 @@ describe("notifications framework helpers", () => {
       context: {},
       notificationId: "test-meeting-info",
       profile,
-      profileName: "meety",
+      profileName: "meeting",
       subtitle: "2:30 PM",
       title: "Calendar Block",
     });
@@ -221,13 +207,13 @@ describe("notifications framework helpers", () => {
       "runtime",
       "NotifyAgent.swift",
     );
-    const iconPath = join(notificationsRoot, "icons", "meety.icns");
+    const iconPath = join(notificationsRoot, "icons", "meeting.icns");
     mkdirSync(join(notificationsRoot, "icons"), { recursive: true });
     writeFileSync(manifestPath, "{}");
     writeFileSync(runtimeSourcePath, "// swift");
     writeFileSync(iconPath, "icon");
 
-    const profile = createProfileTemplate("meety");
+    const profile = createProfileTemplate("meeting");
     const paths = resolveProfilePaths({
       appDir,
       homeDir,
@@ -273,12 +259,12 @@ describe("notifications framework helpers", () => {
       "runtime",
       "NotifyAgent.swift",
     );
-    const iconPath = join(notificationsRoot, "icons", "meety.icns");
+    const iconPath = join(notificationsRoot, "icons", "meeting.icns");
     writeFileSync(manifestPath, "{}");
     writeFileSync(runtimeSourcePath, "// swift");
     writeFileSync(iconPath, "icon");
 
-    const profile = createProfileTemplate("meety");
+    const profile = createProfileTemplate("meeting");
     const paths = resolveProfilePaths({
       appDir,
       homeDir,
@@ -322,7 +308,7 @@ describe("notifications framework helpers", () => {
       "runtime",
       "NotifyAgent.swift",
     );
-    const iconPath = join(notificationsRoot, "icons", "meety.icns");
+    const iconPath = join(notificationsRoot, "icons", "meeting.icns");
     writeFileSync(manifestPath, "{}\n");
     writeFileSync(runtimeSourcePath, "// swift runtime\n");
     writeFileSync(iconPath, "fake icon");
@@ -332,25 +318,25 @@ describe("notifications framework helpers", () => {
     >;
     execSpy.mockClear();
 
-    const profile = createProfileTemplate("meety");
+    const profile = createProfileTemplate("meeting");
     const paths = buildNotificationApp({
       appDir,
       homeDir,
       manifestPath,
       profile,
-      profileName: "meety",
+      profileName: "meeting",
     });
 
     expect(existsSync(paths.infoPlistPath)).toBe(true);
     expect(existsSync(paths.profileResourcePath)).toBe(true);
     expect(readFileSync(paths.profileResourcePath, "utf8")).toContain(
-      '"profileName": "meety"',
+      '"profileName": "meeting"',
     );
     expect(readFileSync(paths.profileResourcePath, "utf8")).toContain(
-      '"permissionPrompt": "Meety Notify needs notification permission so it can show alerts and run the action attached to a notification when you click it."',
+      '"permissionPrompt": "Meeting Notify needs notification permission so it can show alerts and run the action attached to a notification when you click it."',
     );
     expect(readFileSync(paths.infoPlistPath, "utf8")).toContain(
-      "<string>com.benbernard.notify.meety</string>",
+      "<string>com.benbernard.notify.meeting</string>",
     );
     expect(execSpy).toHaveBeenCalledWith(
       "swiftc",
@@ -373,19 +359,19 @@ describe("notifications framework helpers", () => {
     sendNotificationAppRequest(
       {
         appDir: "/tmp/apps",
-        bundleDir: "/tmp/apps/Meety Notify.app",
-        contentsDir: "/tmp/apps/Meety Notify.app/Contents",
+        bundleDir: "/tmp/apps/Meeting Notify.app",
+        contentsDir: "/tmp/apps/Meeting Notify.app/Contents",
         executablePath:
-          "/tmp/apps/Meety Notify.app/Contents/MacOS/notify-agent",
+          "/tmp/apps/Meeting Notify.app/Contents/MacOS/notify-agent",
         iconDestinationPath:
-          "/tmp/apps/Meety Notify.app/Contents/Resources/AppIcon.icns",
-        iconSourcePath: "/tmp/notifications/icons/meety.icns",
-        infoPlistPath: "/tmp/apps/Meety Notify.app/Contents/Info.plist",
-        macOSDir: "/tmp/apps/Meety Notify.app/Contents/MacOS",
+          "/tmp/apps/Meeting Notify.app/Contents/Resources/AppIcon.icns",
+        iconSourcePath: "/tmp/notifications/icons/meeting.icns",
+        infoPlistPath: "/tmp/apps/Meeting Notify.app/Contents/Info.plist",
+        macOSDir: "/tmp/apps/Meeting Notify.app/Contents/MacOS",
         manifestPath: "/tmp/notifications/manifest.json",
         profileResourcePath:
-          "/tmp/apps/Meety Notify.app/Contents/Resources/profile.json",
-        resourcesDir: "/tmp/apps/Meety Notify.app/Contents/Resources",
+          "/tmp/apps/Meeting Notify.app/Contents/Resources/profile.json",
+        resourcesDir: "/tmp/apps/Meeting Notify.app/Contents/Resources",
         runtimeSourcePath: "/tmp/notifications/runtime/NotifyAgent.swift",
       },
       {
@@ -402,7 +388,7 @@ describe("notifications framework helpers", () => {
       "/usr/bin/open",
       [
         "-n",
-        "/tmp/apps/Meety Notify.app",
+        "/tmp/apps/Meeting Notify.app",
         "--args",
         "--send-base64",
         expect.any(String),

@@ -116,7 +116,7 @@ This is a compiled TypeScript binary that replaces the old `~/bin/event-prompt.s
    - Falls back to "Meeting starting now" if notes are empty or boilerplate-only
 10. **Sends a native macOS notification** via `notifyctl`:
     ```bash
-    notifyctl send meety \
+    notifyctl send meeting \
       --title "$title" \
       --subtitle "$startTime-$endTime" \
       --message "$summary" \
@@ -168,13 +168,13 @@ This is a compiled TypeScript binary that replaces the old `~/bin/event-prompt.s
 | `~/bin/ts/src/notifyctl.ts` | CLI tool |
 | `~/notifications/manifest.json` | Profile definitions |
 | `~/notifications/runtime/NotifyAgent.swift` | Runtime compiled into each notification app |
-| `~/Applications/NotificationApps/Meeting Notification.app` | Built app for the `meety` profile |
+| `~/Applications/NotificationApps/Meeting Notification.app` | Built app for the `meeting` profile |
 
 ### How it works
 
 `notifyctl` is a custom TypeScript utility that manages **tiny custom macOS notification apps**.
 
-#### Profile: `meety`
+#### Profile: `meeting`
 
 Defined in `~/notifications/manifest.json`:
 
@@ -202,7 +202,7 @@ On first `send` (or when manifest/runtime changes), `notifyctl`:
 
 #### URL normalization
 
-`meeting-notify` converts `https://meet.google.com/...` links to `gmeet://...` so they open in the Meety/Google Meet app instead of the browser.
+`meeting-notify` uses `https://meet.google.com/...` for both overlay and notification joins. It accepts older custom-scheme Google Meet links and converts them to HTTPS so they still open without a custom handler and deduplicate against Calendar links. Other providers' URLs are passed through unchanged.
 
 ---
 
@@ -254,7 +254,7 @@ exec ~/bin/ts/bin/meeting-notify "$@"
 │  ├─ Fetches other meetings via gws│
 │  ├─ Filters all-day events        │
 │  ├─ Spawns overlay (BACKGROUND) ──┼──► Overlay Path
-│  └─ Calls notifyctl send meety ───┼──► Native Notification Path
+│  └─ Calls notifyctl send meeting ─┼──► Native Notification Path
 └───────────────────────────────────┘
 ```
 
@@ -276,7 +276,7 @@ Full-screen Cocoa overlay window
 meeting-notify
     │
     ▼
-notifyctl send meety --title ... --subtitle ... --message ... --data meet_url=...
+notifyctl send meeting --title ... --subtitle ... --message ... --data meet_url=...
     │
     ├─ (re)builds Meeting Notification.app if needed
     ├─ launches agent with base64 payload
@@ -285,7 +285,7 @@ notifyctl send meety --title ... --subtitle ... --message ... --data meet_url=..
 Native UNNotification banner/alert
     │
     ▼
-User clicks "Join" → opens gmeet:// or zoom URL
+User clicks "Join" → opens the Google Meet HTTPS link or other meeting URL
 ```
 
 ---

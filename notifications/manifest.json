@@ -54,11 +54,11 @@
         }
       ]
     },
-    "meety": {
+    "meeting": {
       "bundleId": "com.benbernard.notify.meetingavocado",
       "displayName": "Meeting Notification",
       "icon": "icons/meeting-notification.icns",
-      "permissionPrompt": "Meeting Notification shows upcoming meeting reminders. Google Meet links open in Meety, and other meeting links open in their normal apps or browser when you click the notification.",
+      "permissionPrompt": "Meeting Notification shows upcoming meeting reminders. Click the notification or choose Join to open the meeting link in your browser or its configured app.",
       "sound": "default",
       "defaultAction": {
         "kind": "open-url",
